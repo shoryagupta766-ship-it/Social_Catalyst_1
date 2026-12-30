@@ -1,0 +1,383 @@
+/* ==========================================================================
+   INTERACTIVE 3D TRANSPARENT SMART DUSTBIN
+   ========================================================================== */
+
+.bin-stage {
+  position: relative;
+  width: 100%;
+  min-height: 440px;
+  border-radius: 16px;
+  background:
+    radial-gradient(
+      circle at 50% 42%,
+      rgba(20, 184, 166, 0.09) 0%,
+      rgba(10, 17, 31, 0.96) 58%,
+      #060b14 100%
+    );
+  border: 1px solid var(--border-subtle);
+  padding: 18px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bin-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(
+    rgba(148, 163, 184, 0.09) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.bin-stage-top {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bin-stage-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(7, 12, 22, 0.72);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Interactive 3D Vessel Trigger Container */
+.bin-vessel-trigger {
+  position: relative;
+  z-index: 2;
+  width: min(320px, 100%);
+  display: grid;
+  place-items: center;
+  padding: 4px 0;
+  cursor: pointer;
+  outline: none;
+}
+
+.bin-vessel-trigger:focus-visible {
+  border-radius: 18px;
+  box-shadow: 0 0 0 2px var(--accent-bright);
+}
+
+.bin-3d-rig {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  transform: translateY(0px) scale(1);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: binIdleFloat 5.5s ease-in-out infinite;
+}
+
+.bin-vessel-trigger.revealed .bin-3d-rig {
+  animation-play-state: paused;
+  transform: translateY(-4px) scale(1.025);
+}
+
+@keyframes binIdleFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.bin-svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+
+/* Lid subtle lift when inspecting interior */
+.bin-lid-assembly {
+  transform: translateY(0px);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bin-vessel-trigger.revealed .bin-lid-assembly {
+  transform: translateY(-4px);
+}
+
+/* Subtle glass graduation ticks brighten on reveal */
+.bin-scale-marks {
+  opacity: 0.24;
+  transition: opacity 0.35s ease;
+}
+
+.bin-vessel-trigger.revealed .bin-scale-marks {
+  opacity: 0.78;
+}
+
+/* Ambient floor shadow reacts to subtle float / reveal */
+.bin-floor-shadow {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  transform-origin: 160px 358px;
+}
+
+.bin-vessel-trigger.revealed .bin-floor-shadow {
+  opacity: 0.72;
+  transform: scale(0.96);
+}
+
+/* ---------------- Liquid Rise & Dual Wave Motion ---------------- */
+
+.bin-liquid-rig {
+  opacity: 0;
+  transition:
+    transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.32s ease;
+  will-change: transform, opacity;
+}
+
+.bin-vessel-trigger.revealed .bin-liquid-rig.has-data {
+  opacity: 1;
+}
+
+.liquid-wave-front {
+  animation: waveFlowFront 3.4s linear infinite;
+  will-change: transform;
+}
+
+.liquid-wave-back {
+  animation: waveFlowBack 5s linear infinite;
+  will-change: transform;
+}
+
+@keyframes waveFlowFront {
+  from {
+    transform: translateX(0px);
+  }
+  to {
+    transform: translateX(-140px);
+  }
+}
+
+@keyframes waveFlowBack {
+  from {
+    transform: translateX(-140px);
+  }
+  to {
+    transform: translateX(0px);
+  }
+}
+
+.liquid-meniscus {
+  transition: rx 0.7s ease, ry 0.7s ease, opacity 0.35s ease;
+}
+
+/* Subtle idle glass sheen */
+.bin-idle-sheen {
+  opacity: 0.5;
+  animation: idleSheenBreath 4.6s ease-in-out infinite;
+}
+
+.bin-vessel-trigger.revealed .bin-idle-sheen {
+  opacity: 0.75;
+  animation: none;
+}
+
+@keyframes idleSheenBreath {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* ---------------- Internal Reveal Readout Overlay ---------------- */
+
+.bin-reveal-hud {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -44%) scale(0.94);
+  z-index: 4;
+  min-width: 146px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(7, 13, 24, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.55);
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.3s ease,
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bin-vessel-trigger.revealed .bin-reveal-hud {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.bin-reveal-hud.healthy {
+  border-color: rgba(52, 211, 153, 0.48);
+}
+
+.bin-reveal-hud.moderate {
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+.bin-reveal-hud.critical {
+  border-color: rgba(251, 113, 133, 0.58);
+}
+
+.bin-reveal-hud.unavailable {
+  border-color: var(--warning-border);
+  min-width: 176px;
+}
+
+.bin-reveal-percent {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.bin-reveal-hud.healthy .bin-reveal-percent {
+  color: #6ee7b7;
+}
+
+.bin-reveal-hud.moderate .bin-reveal-percent {
+  color: #fcd34d;
+}
+
+.bin-reveal-hud.critical .bin-reveal-percent {
+  color: #fda4af;
+}
+
+.bin-reveal-hud.unavailable .bin-reveal-percent {
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: var(--warning);
+}
+
+.bin-reveal-caption {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.bin-reveal-weight {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(148, 163, 184, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--text-primary);
+}
+
+.bin-reveal-weight small {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+/* ---------------- Bottom Interaction Cue ---------------- */
+
+.bin-stage-footer {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bin-interaction-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(9, 15, 27, 0.78);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.25s ease, color 0.25s ease;
+}
+
+.bin-interaction-cue.active {
+  color: var(--accent-bright);
+  border-color: var(--border-accent);
+}
+
+.bin-mobile-toggle-btn {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .bin-cue-desktop {
+    display: none;
+  }
+
+  .bin-mobile-toggle-btn {
+    display: inline-flex;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bin-cue-touch {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .bin-stage {
+    min-height: 400px;
+    padding: 14px;
+  }
+
+  .bin-3d-rig {
+    max-width: 255px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bin-3d-rig,
+  .liquid-wave-front,
+  .liquid-wave-back,
+  .bin-idle-sheen {
+    animation: none;
+  }
+}
