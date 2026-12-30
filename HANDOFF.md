@@ -119,6 +119,61 @@ Social_Catalyst_1/
 - State transition tracking.
 - Analytics dashboard section.
 
+## Phase 7 — ESP32 Integration Preparation
+
+**Status: Completed**
+
+### 7.1 ESP32 Telemetry API
+- Added POST `/api/telemetry`.
+- Backend accepts ESP32 telemetry in the existing TelemetryData format.
+- Latest ESP32 reading is stored in backend memory.
+- Added POST `/api/telemetry/mock` to return to mock mode.
+
+### 7.2 LIVE / MOCK Source Indicator
+- Dashboard identifies the telemetry source.
+- LIVE indicator for ESP32-source readings.
+- MOCK indicator for simulated readings.
+
+### 7.3 Stale Telemetry Detection
+- Backend tracks the time of the latest ESP32 reading.
+- Live telemetry expires after 5 seconds without a new reading.
+- Backend automatically falls back to mock telemetry.
+
+### 7.4 Payload Validation
+- Validates timestamp and telemetry source.
+- Validates five IR sensor readings.
+- Validates ultrasonic distances.
+- Validates rover direction and state.
+- Validates battery voltage and percentage.
+- Validates waste weight.
+- Rejects invalid payloads with HTTP 400.
+
+### 7.5 Frontend Connection Monitoring
+- Improved API response checking.
+- Prevents overlapping polling requests.
+- Retains the last successfully received telemetry during backend outages.
+- Displays a backend-disconnected warning.
+- Automatically recovers when the backend becomes reachable again.
+
+### Current Architecture
+
+ESP32 → Wi-Fi HTTP POST → Express Backend → Telemetry API → React Dashboard
+
+Mock telemetry remains available for development and testing.
+
+### Important Limitations
+- Live telemetry is currently stored in backend memory, not a persistent database.
+- ESP32 connectivity has been simulated using PowerShell.
+- Physical ESP32 integration remains pending.
+- Battery and weight readings remain simulated until corresponding hardware is integrated.
+- Bin fill percentage still requires physical calibration.
+
+### Next Phase
+Phase 8 — Final Dashboard Improvements and Integration Readiness.
+
+Before physical hardware integration, verify production builds, API behaviour and frontend recovery.
+
+
 ## 5. Current Telemetry Design
 
 Telemetry currently includes:

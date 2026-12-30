@@ -10,8 +10,14 @@ export function useTelemetry() {
 
   useEffect(() => {
     let active = true;
+    let requestInProgress = false;
 
     async function fetchTelemetry() {
+      // Prevent overlapping API requests.
+      if (requestInProgress) return;
+
+      requestInProgress = true;
+
       try {
         const result = await getLatestTelemetry();
 
@@ -19,12 +25,20 @@ export function useTelemetry() {
           setData(result);
           setError(null);
         }
-      } catch {
+      } catch (err) {
         if (active) {
-          setError("Unable to connect to the backend");
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to connect to the backend"
+          );
         }
       } finally {
-        if (active) setLoading(false);
+        requestInProgress = false;
+
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
@@ -38,5 +52,10 @@ export function useTelemetry() {
     };
   }, []);
 
-  return { data, error, loading };
+  return {
+    data,
+    error,
+    loading,
+    isConnected: error === null && data !== null,
+  };
 }

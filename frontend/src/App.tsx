@@ -1,26 +1,71 @@
-
-import {
-  Activity,
-  Battery,
-  Gauge,
-  Radio,
-  Wifi,
-} from "lucide-react";
+import { Activity, Battery, Gauge, Radio, Wifi } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import SensorHistory from "./components/SensorHistory";
+import ActivityLog, { type ActivityEvent } from "./components/ActivityLog";
 
 import SensorCard from "./components/SensorCard";
 import { useTelemetry } from "./hooks/useTelemetry";
+import RoverVisualization from "./components/RoverVisualization";
+import BinVisualization from "./components/BinVisualization";
 
 import "./App.css";
 
 function App() {
-  const { data, error, loading } = useTelemetry();
 
-  if (loading) {
-    return <div className="loading-screen">Connecting to Social Catalyst 1...</div>;
+  const { data, error, loading } = useTelemetry();
+  const [history, setHistory] = useState<number[]>([]);
+  const [events, setEvents] = useState<ActivityEvent[]>([]);
+  const previousState = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!data) return;
+
+    const left = data.sensors.ultrasonic.leftBin;
+    const right = data.sensors.ultrasonic.rightBin;
+
+    if (left !== null && right !== null) {
+      const average = (left + right) / 2;
+
+      const fill = Math.round(
+        Math.max(0, Math.min(100, ((40 - average) / 40) * 100))
+      );
+
+      setHistory((previous) => [...previous, fill].slice(-20));
+    }
+
+    const state = data.rover.state;
+    const direction = data.rover.direction;
+    const eventKey = `${state}-${direction}-${data.rover.obstacleDetected}`;
+
+    if (previousState.current !== eventKey) {
+      previousState.current = eventKey;
+
+      const newEvent: ActivityEvent = {
+        id: Date.now(),
+        message: data.rover.obstacleDetected
+          ? "Obstacle detected — rover stopped"
+          : `Rover ${direction.replace("_", " ")}`,
+        time: new Date(data.timestamp).toLocaleTimeString(),
+        type: data.rover.obstacleDetected ? "warning" : "info",
+      };
+
+      setEvents((previous) => [newEvent, ...previous].slice(0, 8));
+    }
+  }, [data]);
+  if (loading && !data) {
+    return (
+      <div className="loading-screen">
+        Connecting to Social Catalyst 1...
+      </div>
+    );
   }
 
-  if (error || !data) {
-    return <div className="loading-screen error">{error ?? "No telemetry available"}</div>;
+  if (!data) {
+    return (
+      <div className="loading-screen error">
+        {error ?? "No telemetry available"}
+      </div>
+    );
   }
 
   const directionLabel = {
@@ -29,9 +74,23 @@ function App() {
     turn_right: "Turning Right",
     stopped: "Stopped",
   }[data.rover.direction];
+  const binAverage =
+    ((data.sensors.ultrasonic.leftBin ?? 30) +
+      (data.sensors.ultrasonic.rightBin ?? 30)) / 2;
 
+  // Temporary visual calibration.
+  // Replace with measured empty-bin reference later.
+  const fillPercentage = Math.round(
+    Math.max(0, Math.min(100, ((40 - binAverage) / 40) * 100))
+  );
   return (
     <main className="dashboard">
+      {error && (
+        <div className="backend-warning">
+          <span className="status-dot" />
+          BACKEND DISCONNECTED — SHOWING LAST RECEIVED DATA
+        </div>
+      )}
       <header className="dashboard-header">
         <div>
           <div className="brand-label">SOCIAL CATALYST TEAM</div>
@@ -39,10 +98,14 @@ function App() {
           <p>Smart Waste Management · Rover Control Center</p>
         </div>
 
-        <div className="connection-status">
+        <div
+          className={`connection-status ${data.source === "esp32" ? "live" : "mock"
+            }`}
+        >
           <span className="status-dot" />
           <Wifi size={17} />
-          MOCK DATA CONNECTED
+
+          {data.source === "esp32" ? "ESP32 LIVE" : "MOCK DATA"}
         </div>
       </header>
 
@@ -50,14 +113,18 @@ function App() {
         <div>
           <span className="section-label">ROVER STATUS</span>
           <h2>{directionLabel}</h2>
-          <p>{data.rover.obstacleDetected ? "Obstacle detected" : "Path clear"}</p>
+          <p>
+            {data.rover.obstacleDetected
+              ? "Obstacle detected"
+              : "Path clear"}
+          </p>
         </div>
 
         <div className="rover-indicator">
-          <div className={`rover-icon direction-${data.rover.direction}`}>
-            <Activity size={54} />
-          </div>
-          <span>ROVER LIVE VIEW</span>
+          <RoverVisualization
+            direction={data.rover.direction}
+            state={data.rover.state}
+          />
         </div>
       </section>
 
@@ -104,6 +171,16 @@ function App() {
             </div>
           ))}
         </div>
+      </section>
+      <section className="visual-grid">
+        <BinVisualization
+          fillPercentage={fillPercentage}
+          weight={data.weight.kg}
+        />
+      </section>
+      <section className="analytics-grid">
+        <SensorHistory values={history} />
+        <ActivityLog events={events} />
       </section>
 
       <footer>
