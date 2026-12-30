@@ -1,5 +1,5 @@
 
-import "./RoverVisualization.css";
+import "../rover/RoverVisualization.css";
 
 interface RoverVisualizationProps {
   direction: "straight" | "turn_left" | "turn_right" | "stopped";

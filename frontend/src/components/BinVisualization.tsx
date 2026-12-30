@@ -1,5 +1,5 @@
 
-import "./BinVisualization.css";
+import "../bin/BinVisualization.css";
 
 interface BinVisualizationProps {
   fillPercentage: number;
